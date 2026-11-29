@@ -13,7 +13,7 @@ pub use semantic::*;
 pub enum RuppleFrontendError {
     Lex(LexError),
     Parse(ParseError),
-    Type(TypeError),
+    TypeCheck(TypeDiagnostic),
 }
 
 /// Since the root package just wants to get the typed program from the frontend
@@ -32,5 +32,5 @@ pub fn checked_program(
         .map_err(RuppleFrontendError::Parse)?;
     
     TypeChecker::new().check_program(program)
-        .map_err(RuppleFrontendError::Type)
+        .map_err(RuppleFrontendError::TypeCheck)
 }
