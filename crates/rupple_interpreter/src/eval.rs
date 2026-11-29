@@ -277,7 +277,7 @@ impl Interpreter {
                 Ok(Flow::Continue)
             }
             TypedStmt::Return(expression) => {
-                let value = self.eval_return_stmt(expression.as_ref())?;
+                let value = self.eval_return_stmt(expression)?;
                 Ok(Flow::Return(value))
             }
             TypedStmt::Expression(expr) => {
@@ -320,12 +320,8 @@ impl Interpreter {
         self.define_current(identifier, value)
     }
 
-    fn eval_return_stmt(&mut self, expression: Option<&TypedExpr>) -> Result<Value> {
-        if let Some(expr) = expression {
-            self.eval_expression(expr)
-        } else {
-            Ok(Value::Unit)
-        }
+    fn eval_return_stmt(&mut self, expression: &TypedExpr) -> Result<Value> {
+        self.eval_expression(expression)
     }
 
     /// Assign value to the stored identifier/value only if it matches the types
@@ -681,11 +677,15 @@ fn flip_bool_type(boolean: BooleanVal) -> BooleanVal {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rupple_frontend::checked_program;
+    use rupple_frontend::{
+        checked_program,
+        SourceFile
+    };
     
     #[test]
     fn evaluates_statements_and_stores_the_computed_result() {
-        let program = checked_program(
+        let file = SourceFile::new(
+            "sample.rpl",
             "
                 let mut first = 1;
                 let second = 1 + 2;
@@ -694,7 +694,10 @@ mod tests {
 
                 let result = first + second;
             "
-        ).expect("\ntest source should type check\n");
+        );
+        
+        let program = checked_program(&file)
+            .expect("\ntest source should type check\n");
         
         let mut interpreter = Interpreter::new();
 
@@ -711,16 +714,18 @@ mod tests {
 
     #[test]
     fn stores_functions_and_lets_us_call_them_later() {
-       let program = checked_program(
-           "
-                let result = add(1, 2);
-
-                fn add(a: int, b: int) -> int {
-                    return a + b;
-                }
-           "
-       )
-    .expect("\ntest source should type check"); 
+        let file = SourceFile::new(
+            "sample.rpl",
+            "
+                 let result = add(1, 2);
+ 
+                 fn add(a: int, b: int) -> int {
+                     return a + b;
+                 }
+            "
+        );
+       let program = checked_program(&file)
+           .expect("\ntest source should type check"); 
 
        let mut interpreter = Interpreter::new();
 
