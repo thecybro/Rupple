@@ -5,17 +5,19 @@
 //! dont have to fight the borrow checker which gets annoying sometimes
 
 mod tests;
-use rupple_frontend::RuppleFrontendError;
 pub use rupple_interpreter::{
     EvalError,
     Interpreter,
 };
 pub use rupple_frontend::{
+    RuppleFrontendError,
     LexError,
     ParseError,
     TypeError,
-
+    TypeDiagnostic,
+    
     SourceFile,
+    Span,
     Lexer,
     Parser,
     Type,
@@ -110,15 +112,21 @@ fn test_multiple_features_at_once() {
 fn test_immutable_assignment_on_unary_expression() {
     let source = 
     "
-    let x = 1;
-    x++;
+let x = 1;
+x++;
     ";
 
     assert_eq!(run_from_source("sample.rpl", &source), 
         Err(
             Error::Frontend(
-                RuppleFrontendError::Type(
-                        TypeError::ImmutableAssignment("x".to_string())
+                RuppleFrontendError::TypeCheck(
+                        TypeDiagnostic {
+                            node: TypeError::ImmutableAssignment("x".to_string()),
+                            span: Span {
+                                start: 12,
+                                end: 13
+                            }
+                        }
                     )
                 )
             )

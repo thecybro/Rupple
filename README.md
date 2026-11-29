@@ -1,8 +1,13 @@
 # Rupple
 
-> This language is dependency free for the frontend and interpreter
-> and when we develop a compiler; the only dependencies might be 
-> llvm related packages
+> [!Note]
+> This language is aiming to add a transpiler in future;
+> which is going to output C code, which any C compiler
+> can then compile
+
+> This language is dependency free on its own but once 
+> the transpiler is developed; it needs a C compiler to 
+> actually generate the final machine code
 
 The language that aims to give you simplicity like C/zig
 while removing as much overhead as possible between you and the OS,

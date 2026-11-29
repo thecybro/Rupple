@@ -1,7 +1,7 @@
 /target
 # examples/
-main.cln
-*.cln
+main.rpl
+*.rpl
 # tests/
 exp/
 
