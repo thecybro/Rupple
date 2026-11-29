@@ -75,7 +75,7 @@ pub enum TypedStmt {
         return_type: Type,
         body: Box<[TypedStmt]>,
     },
-    Return(Option<TypedExpr>),
+    Return(TypedExpr),
     Expression(TypedExpr),
 }
 

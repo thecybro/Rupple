@@ -1,9 +1,15 @@
 
-use crate::{RawExpr, UnaryFixity};
+use crate::{RawExpr, Span, Spanned, UnaryFixity};
 
 use crate::{ArithmeticOp, Type, language::{ComparisonOp, UnaryOp}};
 
-pub(super) type Result<T> = std::result::Result<T, TypeError>;
+pub type TypeDiagnostic = Spanned<TypeError>;
+
+pub(super) type Result<T> = std::result::Result<T, TypeDiagnostic>;
+
+pub(crate) fn diagnostic(node: TypeError, span: Span) -> TypeDiagnostic {
+    TypeDiagnostic { node, span }
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum TypeError {

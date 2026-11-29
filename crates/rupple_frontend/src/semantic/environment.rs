@@ -3,7 +3,7 @@ use std::collections::HashMap;
 
 use crate::Type;
 
-use super::error::{Result, TypeError};
+use super::error::TypeError;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct TypeEnvironment {
@@ -46,7 +46,7 @@ impl TypeEnvironment {
         &mut self,
         name: String,
         binding: Binding,
-    ) -> Result<()> {
+    ) -> Result<(), TypeError> {
         // We use .unwrap() here despite it being able to crash our program because
         // if we already have the TypeChecker instance initialized, we sure have
         // atleast the scope vector with an empty HashMap, meaning vector having
