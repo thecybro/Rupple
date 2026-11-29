@@ -17,6 +17,7 @@ pub type RawName = Spanned<String>;
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub enum RawExprKind {
+    Unit,
     Integer(i64),
     Float(f64),
     String(String),
@@ -71,7 +72,7 @@ pub enum RawStmtKind {
         return_type: Type,
         body: Box<[RawStmt]>,
     },
-    Return(Option<RawExpr>),
+    Return(RawExpr),
     Expression(RawExpr),
 }
 

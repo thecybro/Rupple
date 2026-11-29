@@ -319,16 +319,34 @@ impl<'a> Parser<'a> {
         let keyword_start = self.expect_keyword(Keyword::Return)?
             .span
             .start;
-        
-        let value = self.parse_expression()?;
 
-        let sem_end = self.expect_semicolon()?
-            .span
-            .end;
+        let sem_end: usize;
+        let value = match self.parse_expression() {
+            Ok(val) => {
+                sem_end = self.expect_semicolon()?
+                    .span
+                    .end;
+
+                val
+            },
+            _ => {
+                sem_end = self.expect_semicolon()?
+                    .span
+                    .end;
+                
+                Spanned {
+                    node: RawExprKind::Unit,
+                    span: Span {
+                        start: sem_end - 1,
+                        end: sem_end,
+                    }
+                }
+            }
+        };
         
         Ok(
             RawStmt {
-                node: RawStmtKind::Return(Some(value)),
+                node: RawStmtKind::Return(value),
                 span: Span {
                     start: keyword_start,
                     end: sem_end
