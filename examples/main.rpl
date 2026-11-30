@@ -1,0 +1,15 @@
+// This is the example of the minimal use of all the functionality 
+// available till now
+
+let resu = add(10, 20);
+
+fn add(x: int, y: int) -> int {
+    return x + y;
+}
+
+let mut result: int = add(2, 3);
+result += 4;
+
+if result > 5 {
+    result = result - 1;
+}

@@ -19,17 +19,15 @@ Here are the example ways you can use it:
 
 ### Initialize a variable
 ```
-let x = 1
-let y = 2
-let z = "a_string"
-
-let a = main() // store the return value of main function in 'a'
+let x = 1;
+let y = 2;
+let z = "a_string";
 ```
 
 ### Add 2 numbers
 ```
-let z = 1 + 2
-let y = z + 1
+let z = 1 + 2;
+let y = z + 1;
 ```
 
 ### If statement
@@ -38,17 +36,17 @@ let y = z + 1
 > the message of what is stored in what variable in the terminal
 ```
 if a > b {
-  let x = a
+  let x = a;
 }
 ```
 
 You can also put other statements inside if, but elif/else if aren't supported yet
 ```
-let x = 1
+let x = 1;
 if x < 2 {
-  let x = 3
+  let x = 3;
   if x > 2 {
-    let x = 1
+    let x = 1;
   }
 }
 ```
@@ -56,9 +54,9 @@ if x < 2 {
 ### While statement/loop
 > While also supports other statements inside it.
 ```
-let x = 10
+let x = 10;
 while x > 2 {
-  let x = x -1
+  let x = x -1;
 }
 ```
 
@@ -70,27 +68,27 @@ while x > 2 {
 > just do `fn main() {..}`
 ```
 fn main() -> String {
-  let x = "smt"
+  let x = "smt";
 
-  return x
+  return x;
 }
 ```
 
 ```
 fn sum_of_five_nums() -> int {
-  let x = 1
-  let sum = 0
+  let x = 1;
+  let sum = 0;
 
   while x <= 5 {
-    let sum = sum + x
+    let sum = sum + x;
 
-    let x = x + 1
+    let x = x + 1;
   }
 
-  return sum
+  return sum;
 }
 
 // Now sum stores the sum
-let sum = sum_of_five_nums() 
+let sum = sum_of_five_nums();
 
 ```
