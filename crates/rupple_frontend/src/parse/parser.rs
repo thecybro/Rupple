@@ -23,22 +23,7 @@ pub struct Parser<'a> {
     position: usize,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ParseError {
-    Eof,
-    InvalidToken(String),
-    Type(String),
-    // UnexpectedToken(String),
-    TokenExpected(String),
-    NotAKeyword(String),
-    KeywordNotSupported(String),
-    UnsupportedConditionalStatement(String),
-    // UnsupportedKeyword(String),
-    StringToF64,
-    StringToI64,
-}
-
-type Result<T> = std::result::Result<T, ParseError>;
+use super::{ParseResult, ParseError, parse_diagnostic};
 
 /// Public methods for the parser
 impl<'a> Parser<'a> {
@@ -57,13 +42,19 @@ impl<'a> Parser<'a> {
     /// leads to a recursive calling between itself, add operations parser,
     /// multiplication parser and primary parser which calls the add/multiplication
     /// parser or simply returns a number or identifier/variable by pattern matching
-    pub fn parse(&mut self) -> Result<RawProgram> {
+    pub fn parse(&mut self) -> ParseResult<RawProgram> {
         let mut ast = vec![];
 
         // Loop over the tokens and parse the statements until we reach
         // the end of the tokens
         loop {
             if self.is_at_end() {
+                break
+            } else if self.current()?.kind == TokenKind::Eof {
+                // We have to first consume the eof token before
+                // returning; or else downstream code will throw 
+                // error
+                self.advance()?;
                 break
             }
 
@@ -75,11 +66,12 @@ impl<'a> Parser<'a> {
         // But still, we aren't losing anything by keeping this, 
         // are we?
         if !self.is_at_end() {
-            return Err(
+            return Err(parse_diagnostic(
                 ParseError::InvalidToken(
                     self.current()?.lexeme.to_string()
-                )
-            )
+                ),
+                self.current()?.span
+            ))
         }
             
         Ok(
@@ -106,7 +98,7 @@ impl<'a> Parser<'a> {
     ///     // do something
     /// }
     /// ```
-    fn parse_statement(&mut self) -> Result<RawStmt> {   
+    fn parse_statement(&mut self) -> ParseResult<RawStmt> {   
         match self.current()?.kind {
             TokenKind::Keyword(Keyword::Let) => self.parse_let_stmt(),
             TokenKind::Keyword(Keyword::If) => self.parse_if_stmt(),
@@ -123,16 +115,18 @@ impl<'a> Parser<'a> {
             },
 
             _ => {
-                let curr_lexeme = self.curr_lexeme()?;
-                Err(ParseError::KeywordNotSupported(
-                    format!("'{curr_lexeme}' doesn't start a valid statement/expression")
+                let curr = self.current()?;
+                // println!("{:#?}", curr);
+                Err(parse_diagnostic(
+                    ParseError::KeywordNotSupported(curr.lexeme.to_string()),
+                    curr.span
                 ))
             }
         }
     }
     
     /// Parse the statement if it starts with let
-    fn parse_let_stmt(&mut self) -> Result<RawStmt> {  
+    fn parse_let_stmt(&mut self) -> ParseResult<RawStmt> {  
         let keyword_start = self.expect_keyword(Keyword::Let)?
             .span
             .start;
@@ -178,7 +172,7 @@ impl<'a> Parser<'a> {
 
     /// Parse the statement if it starts with an identifier
     /// which is likely to be an assignment statement
-    fn parse_assign_stmt(&mut self) -> Result<RawStmt> {
+    fn parse_assign_stmt(&mut self) -> ParseResult<RawStmt> {
         let identifier = *self.expect_identifier()?; // Consume the identifier
 
         let operator = self.expect_assign_operator()?;
@@ -215,12 +209,12 @@ impl<'a> Parser<'a> {
     /// a code block, so they can be parsed in the same way
     /// 
     /// Parse the section of the tokens that come under the if statement
-    fn parse_if_stmt(&mut self) -> Result<RawStmt> {
+    fn parse_if_stmt(&mut self) -> ParseResult<RawStmt> {
         self.parse_condition_stmt(Keyword::If)
     }
 
     /// Parse the section that the while loop should cover 
-    fn parse_while_stmt(&mut self) -> Result<RawStmt> {
+    fn parse_while_stmt(&mut self) -> ParseResult<RawStmt> {
         self.parse_condition_stmt(Keyword::While)
     }
 
@@ -238,7 +232,7 @@ impl<'a> Parser<'a> {
     /// 
     /// let x = add_one(1) 
     /// ```
-    fn parse_function_stmt(&mut self) -> Result<RawStmt> {
+    fn parse_function_stmt(&mut self) -> ParseResult<RawStmt> {
         let keyword_start = self.expect_keyword(Keyword::Fn)?
             .span
             .start;
@@ -275,8 +269,9 @@ impl<'a> Parser<'a> {
 
         while !self.at(TokenKind::RBrace) {
             if self.is_at_end() {
-                return Err(ParseError::TokenExpected(
-                    "Expected '}' before end of file!".to_string()
+                return Err(parse_diagnostic(
+                    ParseError::TokenExpected("}".to_string()),
+                    self.current()?.span
                 ));
             }
 
@@ -315,7 +310,7 @@ impl<'a> Parser<'a> {
     ///     return 1 // return statement
     /// }
     /// ```
-    fn parse_return_stmt(&mut self) -> Result<RawStmt> {
+    fn parse_return_stmt(&mut self) -> ParseResult<RawStmt> {
         let keyword_start = self.expect_keyword(Keyword::Return)?
             .span
             .start;
@@ -367,7 +362,7 @@ impl<'a> Parser<'a> {
     /// ```
     /// 
     /// Note that not all expressions are valid expression statements
-    fn parse_expression_stmt(&mut self) -> Result<RawStmt> {
+    fn parse_expression_stmt(&mut self) -> ParseResult<RawStmt> {
         if self.at(TokenKind::Identifier) {
             let expr = self.parse_expression()?;
 
@@ -383,8 +378,9 @@ impl<'a> Parser<'a> {
                 span
             })
         } else {
-            Err(ParseError::TokenExpected(
-                "Expected an identifier to form an expression statement!".to_string()
+            Err(parse_diagnostic(
+                ParseError::TokenExpected("foo/identifier".to_string()),
+                self.current()?.span
             ))
         }
     }
@@ -395,7 +391,7 @@ impl<'a> Parser<'a> {
     /// Start the parsing by calling the operation parser with least precedence;
     /// here, we called conditional cuz binary operations need to be done before
     /// conditional operations
-    fn parse_expression(&mut self) -> Result<RawExpr> {
+    fn parse_expression(&mut self) -> ParseResult<RawExpr> {
         self.parse_comparison()
     }
 
@@ -405,7 +401,7 @@ impl<'a> Parser<'a> {
     /// If there are any binary operators, we would get binary tree,
     /// and if there are no binary operators, we would just get the identifiers or 
     /// numbers
-    fn parse_comparison(&mut self) -> Result<RawExpr> {
+    fn parse_comparison(&mut self) -> ParseResult<RawExpr> {
         // get the expression to put at the left of the conditional operator 
         let mut left = self.parse_addition()?; 
 
@@ -464,7 +460,7 @@ impl<'a> Parser<'a> {
     /// The reason we dont have to check if there are still tokens left after consuming the operator
     /// is that; the parse_multiplication() already does that internally
     ///
-    fn parse_addition(&mut self) -> Result<RawExpr> {
+    fn parse_addition(&mut self) -> ParseResult<RawExpr> {
         let mut left = self.parse_multiplication()?;
         
         while let Ok(token) = self.current() {
@@ -497,7 +493,7 @@ impl<'a> Parser<'a> {
 
     /// If there is multiplication of division operator in the remaining tokens, 
     /// parse them and return the parsed expression
-    fn parse_multiplication(&mut self) -> Result<RawExpr> {
+    fn parse_multiplication(&mut self) -> ParseResult<RawExpr> {
         /*
          * Call parse_unary() to get the numbers/identifiers
          * or a binary (either containing numbers/identifiers or other binaries)
@@ -539,7 +535,7 @@ impl<'a> Parser<'a> {
     /// # Example
     /// `x++`
     /// `+x` etc
-    fn parse_unary(&mut self) -> Result<RawExpr> {
+    fn parse_unary(&mut self) -> ParseResult<RawExpr> {
         // We check for prefix unary operator first cuz they have higher
         // precedence than postfix ones
         if let Some(operator) = self.current_prefix_operator() {
@@ -566,7 +562,7 @@ impl<'a> Parser<'a> {
 
 
     /// Parse postfix unary operators/operands if present and return expression
-    fn parse_postfix(&mut self) -> Result<RawExpr> {
+    fn parse_postfix(&mut self) -> ParseResult<RawExpr> {
         let mut operand = self.parse_primary()?;
         
         while let Some(current) = self.current_kind() {
@@ -600,7 +596,7 @@ impl<'a> Parser<'a> {
     /// numbers or identifiers or expressions by pattern matching
     /// Others just indirectly call it and add respective operators; 
     /// they dont do the underlying work
-    fn parse_primary(&mut self) -> Result<RawExpr> {
+    fn parse_primary(&mut self) -> ParseResult<RawExpr> {
         let token = self.current()?;
 
         let token_span = Span {
@@ -617,7 +613,10 @@ impl<'a> Parser<'a> {
                         span: token_span
                     })
                 } else {
-                    Err(ParseError::StringToI64)
+                    Err(parse_diagnostic(
+                        ParseError::StringToI64(token.lexeme.to_string()),
+                        token_span
+                    ))
                 }
             },
             TokenKind::FloatLiteral => {
@@ -628,7 +627,10 @@ impl<'a> Parser<'a> {
                         span: token_span
                     })
                 } else {
-                    Err(ParseError::StringToF64)
+                    Err(parse_diagnostic(
+                        ParseError::StringToF64(token.lexeme.to_string()),
+                        token_span
+                    ))
                 }
             },
             TokenKind::StringLiteral => {
@@ -700,18 +702,17 @@ impl<'a> Parser<'a> {
                 let mut expr = self.parse_expression()?;
                 
                 if self.is_at_end() {
-                    return Err(
-                        ParseError::TokenExpected(
-                            "')' expected at the end".to_string()
-                        )
-                    )
+                    return Err(parse_diagnostic(
+                        ParseError::TokenExpected(")".to_string()),
+                        token_span
+                    ))
                 }
  
                 if self.current_kind() != Some(TokenKind::RParen) {
-                    let lex = self.curr_lexeme()?;
-                    return Err(ParseError::TokenExpected(
-                               format!("Expected ')' but got '{lex} instead'")
-                        ));
+                    return Err(parse_diagnostic(
+                        ParseError::TokenExpected(")".to_string()),
+                        token_span
+                    ));
                 }
 
                 // We now consume the ) and mark it as the end of this expression
@@ -725,9 +726,9 @@ impl<'a> Parser<'a> {
                 Ok(expr)
             },
             _ => {
-                Err(
-                    ParseError::InvalidToken(
-                    token.lexeme.to_string()
+                Err(parse_diagnostic(
+                    ParseError::InvalidToken(token.lexeme.to_string()),
+                    token_span
                 ))
             }
         }
@@ -740,9 +741,9 @@ impl<'a> Parser<'a> {
         &mut self,
         // The method to call to parse the item
         mut parse_item: F,
-    ) -> Result<Vec<T>>
+    ) -> ParseResult<Vec<T>>
     where 
-        F: FnMut(&mut Self) -> Result<T>,
+        F: FnMut(&mut Self) -> ParseResult<T>,
     {
         let mut items = Vec::new();
 
@@ -766,19 +767,14 @@ impl<'a> Parser<'a> {
             }
 
             self.expect(TokenKind::Comma)?;
-
-            if self.at(TokenKind::RParen) {
-                return Err(ParseError::TokenExpected(
-                    "Expected an item after ','".to_string()
-                ));
-            }
+            // } is allowed after comma ,
         }
 
         Ok(items)
     }
 
     /// Parse any code block typically enclosed between {}}
-    fn parse_block(&mut self) -> Result<Box<[RawStmt]>> {
+    fn parse_block(&mut self) -> ParseResult<Box<[RawStmt]>> {
         // The block needs to start with a {
         self.expect(TokenKind::LBrace)?;
 
@@ -787,8 +783,9 @@ impl<'a> Parser<'a> {
         // Keep going until we get the stop kind or }
         while !self.at(TokenKind::RBrace) {
             if self.is_at_end() {
-                return Err(ParseError::TokenExpected(
-                    "Expected '}' before end of file!".to_string()
+                return Err(parse_diagnostic(
+                    ParseError::TokenExpected("}".to_string()),
+                    self.current()?.span
                 ));
             }
 
@@ -801,10 +798,10 @@ impl<'a> Parser<'a> {
         Ok(stmts.into_boxed_slice())
     }
 
-    fn parse_condition_stmt(&mut self, keyword: Keyword) -> Result<RawStmt> {
-        let consumed_start = self.expect_keyword(keyword)?
-            .span
-            .start;
+    fn parse_condition_stmt(&mut self, keyword: Keyword) -> ParseResult<RawStmt> {
+        let consumed_span = self.expect_keyword(keyword)?
+            .span;
+        let consumed_start = consumed_span.start;
 
         match keyword {
             Keyword::If => Ok(RawStmt {
@@ -830,13 +827,15 @@ impl<'a> Parser<'a> {
             }),
 
             _ => {
-                Err(ParseError::UnsupportedConditionalStatement(
-                    "Unsupported conditional statement was found!\n Use if or while instead".to_string()
+                Err(parse_diagnostic(
+                    ParseError::UnsupportedConditionalStatement(
+                        "conditional statement (eg: if, while etc)".to_string()
+                    ),
+                    consumed_span
                 ))
             }
         }
     }
-
 }
 
 /// General token helper methods
@@ -852,18 +851,26 @@ impl<'a> Parser<'a> {
     }
 
     /// Returns current token if present; error if not
-    fn current(&self) -> Result<&Token<'a>> {
-        self.current_opt().ok_or(ParseError::Eof)
+    /// 
+    /// Maybe it has been caused by some issue somewhere
+    /// but this currently checks if we have gotten an Eof
+    /// token with 0 span; throws an error because we are
+    /// not supposed to get Eof
+    fn current(&self) -> ParseResult<&Token<'a>> {
+        self.current_opt().ok_or(
+            parse_diagnostic(
+                ParseError::Eof("reached end of file!".to_string()),
+                Span {
+                    start: 0,
+                    end: 0
+                }
+            )
+        )
     }
 
     /// Returns the kind of current token
     fn current_kind(&self) -> Option<TokenKind> {
         self.current_opt().map(|token| token.kind)
-    }
-
-    /// Returns the lexeme (literal) of the current token
-    fn curr_lexeme(&self) -> Result<String> {
-        Ok(self.current()?.lexeme.to_string())
     }
 
     /// Returns next token without consuming if present
@@ -876,9 +883,17 @@ impl<'a> Parser<'a> {
         self.peek_opt().map(|token| token.kind)
     }
 
-    /// Returns previous token if present; error if not
-    fn previous(&self) -> Result<&Token<'a>> {
-        self.prev_opt().ok_or(ParseError::Eof)
+    /// Returns previous token if present;
+    /// 
+    /// If we are already past the end of file
+    /// Confirmed if there is no token even in the 
+    /// previous position; then something has gone
+    /// wrong; so panicing for now
+    fn previous(&self) -> ParseResult<&Token<'a>> {
+        match self.prev_opt() {
+            Some(tk) => Ok(tk),
+            _ => panic!("reached end of file too early")
+        }
     }
 
     /// Returns previous token if present; None if not
@@ -902,9 +917,12 @@ impl<'a> Parser<'a> {
     }
 
     /// Consume (advance the cursor) the current token
-    fn advance(&mut self) -> Result<&Token<'a>> {
+    fn advance(&mut self) -> ParseResult<&Token<'a>> {
         if self.is_at_end() {
-            return Err(ParseError::Eof);
+            return Err(parse_diagnostic(
+                ParseError::Eof("reached end of file!".to_string()),
+                self.previous()?.span
+            ));
         }
     
         self.position += 1;
@@ -912,7 +930,10 @@ impl<'a> Parser<'a> {
         // which we just consumed, because we had just done +1
         self.tokens
             .get(self.position - 1)
-            .ok_or(ParseError::Eof)
+            .ok_or(parse_diagnostic(
+                ParseError::Eof("reached end of file!".to_string()),
+                self.previous()?.span
+            ))
     }    
 }
 
@@ -921,46 +942,60 @@ impl<'a> Parser<'a> {
     /// We expect a certain kind.
     /// Consume and return if we got it; 
     /// and throw an error if we didn't get it
-    fn expect(&mut self, expected: TokenKind) -> Result<&Token<'a>> {
+    fn expect(&mut self, expected: TokenKind) -> ParseResult<&Token<'a>> {
         if self.take_if(expected) {
             self.previous()
         } else if self.is_at_end() {
-            Err(ParseError::TokenExpected(
-                format!("Expected {expected:#?}, but reached end of file")
+            Err(parse_diagnostic(
+                ParseError::TokenExpected(
+                    format!("Expected {expected:#?}")
+                ),
+                self.previous()?.span
             ))
         } else {
-            let actual = self.curr_lexeme()?;
+            let actual = self.current()?;
+            let actual_lexeme = actual.lexeme.to_string();
 
-            Err(ParseError::TokenExpected(
-                format!("Expected {expected:#?}, got '{actual}'")
+            Err(parse_diagnostic(
+                ParseError::TokenExpected(
+                    format!("Expected {expected:#?}, got '{actual_lexeme}'")
+                ),
+                actual.span
             ))
         }
     }
 
     /// If the current kind is an identifier (confirmed if expect() passed)
     /// we return the current token; being sure it's an identifier
-    fn expect_identifier(&mut self) -> Result<&Token<'a>> {
+    fn expect_identifier(&mut self) -> ParseResult<&Token<'a>> {
         self.expect(TokenKind::Identifier)
     }
 
     /// Consume and return the expected keyword, throw error if we didn't find it
-    fn expect_keyword(&mut self, expected: Keyword) -> Result<&Token<'a>> {
-        match self.current()?.kind {
+    fn expect_keyword(&mut self, expected: Keyword) -> ParseResult<&Token<'a>> {
+        let curr = self.current()?;
+        match curr.kind {
             TokenKind::Keyword(keyword) if keyword == expected => {
                 Ok(self.advance()?)
             }
 
             TokenKind::Keyword(keyword) => {
-                Err(ParseError::TokenExpected(
-                    format!("Expected keyword '{expected:#?}', got '{keyword:#?}'")
+                Err(parse_diagnostic(
+                    ParseError::TokenExpected(
+                        format!("Expected keyword '{expected:#?}', got '{keyword:#?}'")
+                    ),
+                    curr.span
                 ))
             }
 
             _ => {
-                let actual = self.curr_lexeme()?;
+                let actual = curr.lexeme.to_string();
 
-                Err(ParseError::TokenExpected(
-                    format!("Expected keyword, got '{actual}'")
+                Err(parse_diagnostic(
+                    ParseError::TokenExpected(
+                        format!("Expected keyword, got '{actual}'")
+                    ),
+                    curr.span
                 ))
             }
         }
@@ -968,27 +1003,32 @@ impl<'a> Parser<'a> {
 
     /// Consume and return the data type if we got it.
     /// But throw an error if there is no data type currently
-    fn expect_type(&mut self) -> Result<Type> {
-        self.take_type().ok_or_else(|| {
-            ParseError::TokenExpected(
-                "Expected a data type (eg: int, float, sting)".to_string()
+    fn expect_type(&mut self) -> ParseResult<Type> {
+        self.take_type().ok_or(
+            parse_diagnostic(
+                ParseError::TokenExpected(
+                    "Expected a data type (eg: int, float, sting)".to_string()
+                ),
+                self.current()?.span
             )
-        })
+        )
     }
 
     /// Consume and return the assign operator if present,
     /// error otherwise
-    fn expect_assign_operator(&mut self) -> Result<AssignOp> {
-        self.take_assign_operator().ok_or_else(|| {
-            ParseError::TokenExpected(
-                "Expected an assign operator (eg: =, +=, -=)".to_string()
-            )
-        })
+    fn expect_assign_operator(&mut self) -> ParseResult<AssignOp> {
+        self.take_assign_operator().ok_or(
+            parse_diagnostic(
+                ParseError::TokenExpected(
+                    "Expected an assign operator (eg: =, +=, -=)".to_string()
+                ),
+                self.current()?.span
+            ))
     }
 
     /// Consume and return the semicolon if present;
     /// error otherwise
-    fn expect_semicolon(&mut self) -> Result<&Token<'a>> {
+    fn expect_semicolon(&mut self) -> ParseResult<&Token<'a>> {
         self.expect(TokenKind::SemiColon)
     }
     

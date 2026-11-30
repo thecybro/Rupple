@@ -10,18 +10,7 @@ use super::{
 use crate::language::Type;
 use crate::source::Span;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum LexError {
-    InvalidCharacter {
-        character: char,
-        span: Span,
-    },
-    UnterminatedString {
-        span: Span
-    }
-}
-
-type Result<T> = std::result::Result<T, LexError>;
+use super::{LexResult, LexError, lex_diagnostic};
 
 pub struct Lexer<'a> {
     source: &'a str,
@@ -53,6 +42,10 @@ impl<'a> Lexer<'a> {
         self.source[self.position..].chars().next()
     }
 
+    fn previous(&self) -> Option<char> {
+        self.source[self.position -1..].chars().next()
+    }
+    
     /// Give me the next character from my current position in the lexer if it exists,
     /// if not, give None to indicate we are at EOF
     fn peek(&self) -> Option<char> {
@@ -224,7 +217,7 @@ impl<'a> Lexer<'a> {
     /// 
     /// Because if we were to consume it, we will put double double quotes
     /// in the lexeme of the token (cuz it's a string slice)
-    fn consume_string(&mut self, quote: char, start: usize) -> Result<()> {
+    fn consume_string(&mut self, quote: char, start: usize) -> LexResult<()> {
         while let Some(current) = self.current() {
             if current == quote {
                 return Ok(());
@@ -235,18 +228,20 @@ impl<'a> Lexer<'a> {
 
         // We ideally wont reach in this line but if we somehow
         // reach here, some problem has occured
-        Err(LexError::UnterminatedString { 
-            span: Span {
+        Err(lex_diagnostic(
+            LexError::UnterminatedString(self.previous()),
+            Span {
                 start,
                 end: self.position
-        }})
+            }
+        ))
     }
     
     /// It returns the next token(struct) if it's available; whenever someone calls it
     /// Its callers dont have to think of whitespaces, raw characters or anything at all
     /// All they care about it that whenever they call it, they will get a valid token
     /// Or panic if the next character is an invalid token
-    fn next_token(&mut self) -> Result<Token<'a>> {  
+    fn next_token(&mut self) -> LexResult<Token<'a>> {  
         self.skip_ignored();
 
         let start = self.position;
@@ -405,13 +400,13 @@ impl<'a> Lexer<'a> {
                 self.advance();
                 Ok(self.token(TokenKind::AndAnd, start))
             },
-            _ => Err(LexError::InvalidCharacter { 
-                character, 
-                span: Span {
+            _ => Err(lex_diagnostic(
+                LexError::InvalidCharacter(character),
+                Span {
                     start,
                     end: self.position
                 }
-            })
+            ))
         }
         
     }
@@ -421,17 +416,17 @@ impl<'a> Lexer<'a> {
 impl<'a> Lexer<'a> {
     /// Automatically get the LexedOutput instead of having to manually
     /// loop and store the value in a variable etc
-    pub fn lex(&mut self) -> Result<LexedOutput<'a>> {
+    pub fn lex(&mut self) -> LexResult<LexedOutput<'a>> {
         let mut tokens = Vec::new();
 
         loop {
             let token = self.next_token()?;
 
+            tokens.push(token);
+            
             if token.kind == TokenKind::Eof {
                 break;
             }
-
-            tokens.push(token)
         }
 
         Ok(LexedOutput { 
@@ -444,14 +439,6 @@ impl<'a> Iterator for Lexer<'a> {
     type Item = Token<'a>;
 
     fn next(&mut self) -> Option<Self::Item> {
-        if let Ok(tk) = self.next_token() {
-            if tk.kind == TokenKind::Eof {
-                None
-            } else {
-                Some(tk)
-            }
-        } else {
-            None
-        }
+        self.next_token().ok()
     }
 }

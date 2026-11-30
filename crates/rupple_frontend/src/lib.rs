@@ -11,8 +11,8 @@ pub use semantic::*;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum RuppleFrontendError {
-    Lex(LexError),
-    Parse(ParseError),
+    Lex(LexDiagnostic),
+    Parse(ParseDiagnostic),
     TypeCheck(TypeDiagnostic),
 }
 
