@@ -6,13 +6,21 @@ version = 4
 name = "rupple"
 version = "0.1.0"
 dependencies = [
+ "rupple_diagnostics",
  "rupple_frontend",
  "rupple_interpreter",
 ]
 
 [[package]]
+name = "rupple_diagnostics"
+version = "0.1.0"
+
+[[package]]
 name = "rupple_frontend"
 version = "0.1.0"
+dependencies = [
+ "rupple_diagnostics",
+]
 
 [[package]]
 name = "rupple_interpreter"
