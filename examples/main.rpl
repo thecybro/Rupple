@@ -1,15 +1,16 @@
-// This is the example of the minimal use of all the functionality 
-// available till now
+// The current executable runs the root module's `main` function.
 
-let resu = add(10, 20);
+fn main() -> int {
+    let mut result: int = add(2, 3);
+    result += 4;
+
+    if result > 5 {
+        result = result - 1;
+    }
+
+    return result;
+}
 
 fn add(x: int, y: int) -> int {
     return x + y;
-}
-
-let mut result: int = add(2, 3);
-result += 4;
-
-if result > 5 {
-    result = result - 1;
 }

@@ -1,8 +1,6 @@
-
-
 mod environment;
-mod eval;
 mod error;
+mod eval;
 mod value;
 
 pub use environment::*;

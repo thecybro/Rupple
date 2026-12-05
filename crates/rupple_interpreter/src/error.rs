@@ -1,50 +1,41 @@
-
 use rupple_frontend::{
-    ArithmeticOp,
-    ComparisonOp,
+    ArithmeticOp, BindingId, ComparisonOp, FunctionId, TypedExprKind, TypedStmtKind, UnaryFixity,
     UnaryOp,
-    UnaryFixity,
-    AssignOp,
 };
-use rupple_frontend::{
-    TypedStmt,
-    TypedExpr,
-};
-use super::Value;
+
+use crate::Value;
 
 pub(super) type Result<T> = std::result::Result<T, EvalError>;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum EvalError {
-    UndefinedVariable(String),
-    DuplicateVariable(String),
-    FailedToStoreValue(String),
-    InvalidReturnType(Value),
-    DuplicateFunctionDeclaration(String),
-    UnsupportedStatement(TypedStmt),
-    ExpressionNotCallable {
-        error: String,
-        value: Value,
+    MissingEntryPoint,
+    EntryPointTakesArguments(usize),
+    UnknownFunction(FunctionId),
+    MissingBinding(BindingId),
+    UnsupportedStatement(TypedStmtKind),
+    UnsupportedExpression(TypedExprKind),
+    WrongArgumentCount {
+        expected: usize,
+        found: usize,
     },
+    ExpectedBoolean(Value),
+    InvalidMutationTarget,
+    IntegerOverflow,
+    DivisionByZero,
+    UnsupportedComparison(ComparisonOp),
     InvalidArithmeticOperation {
         left: Value,
         operator: ArithmeticOp,
-        right: Value
+        right: Value,
     },
     InvalidComparisonOperation {
         left: Value,
         operator: ComparisonOp,
-        right: Value
+        right: Value,
     },
     InvalidUnaryOperation {
         operator: UnaryOp,
-        operand: TypedExpr,
-        fixity: UnaryFixity
+        fixity: UnaryFixity,
     },
-    InvalidAssignOperation {
-        identifier: String,
-        operator: AssignOp,
-        stored_val: Value,
-        expression: TypedExpr
-    }
 }
