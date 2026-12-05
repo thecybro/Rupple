@@ -1,6 +1,10 @@
 [workspace]
 resolver = "3"
-members = ["crates/*"]
+members = [
+    "crates/rupple_diagnostics",
+    "crates/rupple_frontend",
+    "crates/rupple_interpreter"
+]
 
 
 [package]
@@ -38,5 +42,6 @@ codegen-units = 1
 strip = "symbols"
 
 [dependencies]
-rupple_interpreter = { path = "crates/rupple_interpreter", version = "0.1.0" }
+rupple_diagnostics = { path = "crates/rupple_diagnostics", version = "0.1.0" }
 rupple_frontend = { path = "crates/rupple_frontend", version = "0.1.0" }
+rupple_interpreter = { path = "crates/rupple_interpreter", version = "0.1.0" }

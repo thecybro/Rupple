@@ -1,36 +1,36 @@
+use std::path::Path;
 
-mod parse;
-mod source;
+mod error;
 mod language;
+mod module;
+mod module_loader;
+mod parse;
 mod semantic;
+mod source;
 
-pub use parse::*;
-pub use source::*;
+pub use error::*;
 pub use language::*;
+pub use module::{ModuleId, Visibility};
+pub use module_loader::{LoadedSource, SourceLoadError, SourceProvider};
+pub use parse::*;
 pub use semantic::*;
+pub use source::{
+    DiagCtx, Diagnostic, SourceFile, SourceId, SourceLocation, SourceMap, Span, Spanned,
+};
 
-#[derive(Debug, Clone, PartialEq)]
-pub enum RuppleFrontendError {
-    Lex(LexDiagnostic),
-    Parse(ParseDiagnostic),
-    TypeCheck(TypeDiagnostic),
-}
+use crate::module_loader::load_crate;
+use crate::semantic::TypeChecker;
 
-/// Since the root package just wants to get the typed program from the frontend
-/// and doesn't need to manually assemble Lexer, Parser, TypeChecker etc,
-/// so expose a clean API to make it easier.
-/// 
-/// Tho the modules are still public just incase anything wants to use them directly
-pub fn checked_program(
-    file: &SourceFile, 
-) -> Result<TypedProgram, RuppleFrontendError> {    
-    let lexed = Lexer::new(file.text())
-        .lex()
-        .map_err(RuppleFrontendError::Lex)?;
-    
-    let program = Parser::new(lexed).parse()
-        .map_err(RuppleFrontendError::Parse)?;
-    
-    TypeChecker::new().check_program(program)
-        .map_err(RuppleFrontendError::TypeCheck)
+/// Uses your provider (which implements the [`SourceProvider`] trait),
+/// and takes the path of the root module; alongside the instance of diagnostic
+/// context you pass to it
+/// And automatically loads the modules, lexes/parses them and returns a typed
+/// [`semantic::TypedCrate`]
+pub fn checked_crate(
+    root_path: &Path,
+    provider: &mut impl SourceProvider,
+    diag_ctx: &mut DiagCtx,
+) -> Result<TypedCrate> {
+    let raw_crate = load_crate(provider, root_path, diag_ctx)?;
+    Ok(TypeChecker::new().check_crate(raw_crate)?)
 }

@@ -1,23 +1,16 @@
-
 use super::Type;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AssignOp {
-    Assign, // =
-    AddAssign, // +=
+    Assign,         // =
+    AddAssign,      // +=
     SubtractAssign, // -=
 }
 
 impl AssignOp {
-    pub fn validates(
-        self,
-        left: Type,
-        right: Type,
-    ) -> bool {
+    pub fn validates(self, left: Type, right: Type) -> bool {
         match self {
-            AssignOp::AddAssign
-            | AssignOp::SubtractAssign => 
-            {
+            AssignOp::AddAssign | AssignOp::SubtractAssign => {
                 let arith_op = if self == AssignOp::AddAssign {
                     ArithmeticOp::Add
                 } else {
@@ -31,13 +24,9 @@ impl AssignOp {
                 arith_op.result_type(left, right).is_some()
             }
 
-            AssignOp::Assign 
             // When assigning, all we care about is left should be the same as right,
             // and we dont care whether left is int, bool or whatever
-                if left == right => 
-            {
-                true
-            }
+            AssignOp::Assign if left == right => true,
 
             _ => false,
         }
@@ -57,16 +46,10 @@ pub enum ComparisonOp {
 }
 
 impl ComparisonOp {
-    pub fn return_type(
-        self,
-        left: Type,
-        right: Type,
-    ) -> Option<Type> {
+    pub fn return_type(self, left: Type, right: Type) -> Option<Type> {
         match self {
-            ComparisonOp::IsEqualTo
-            | ComparisonOp::IsNotEqualTo
-                if left == right 
-                && matches!(left, Type::Int | Type::Bool)=>
+            ComparisonOp::IsEqualTo | ComparisonOp::IsNotEqualTo
+                if left == right && matches!(left, Type::Int | Type::Bool) =>
             {
                 Some(Type::Bool)
             }
@@ -94,31 +77,26 @@ pub enum ArithmeticOp {
     Multiply,
     Divide,
     LogicalAnd, // &&
-    LogicalOr, // ||
+    LogicalOr,  // ||
 }
 
 impl ArithmeticOp {
-    pub fn result_type(
-        self,
-        left: Type,
-        right: Type
-    ) -> Option<Type> {
+    pub fn result_type(self, left: Type, right: Type) -> Option<Type> {
         match self {
             ArithmeticOp::Add
             | ArithmeticOp::Subtract
             | ArithmeticOp::Multiply
             | ArithmeticOp::Divide
                 if left == Type::Int && right == Type::Int =>
-                {
-                    Some(Type::Int)
-                }
+            {
+                Some(Type::Int)
+            }
 
-            ArithmeticOp::LogicalAnd
-            | ArithmeticOp::LogicalOr
-                if left == Type::Bool && right == Type::Bool => 
-                {
-                    Some(Type::Bool)
-                }
+            ArithmeticOp::LogicalAnd | ArithmeticOp::LogicalOr
+                if left == Type::Bool && right == Type::Bool =>
+            {
+                Some(Type::Bool)
+            }
             _ => None,
         }
     }
@@ -127,11 +105,11 @@ impl ArithmeticOp {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum UnaryOp {
-    Plus, // +x
-    Minus, // -x
+    Plus,      // +x
+    Minus,     // -x
     Increment, // x++
     Decrement, // x--
-    Not, // !x
+    Not,       // !x
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -141,57 +119,30 @@ pub enum UnaryFixity {
 }
 
 impl UnaryOp {
-    pub fn return_type(
-        self,
-        operand: Type,
-        fixity: UnaryFixity
-    ) -> Option<Type> {
+    pub fn return_type(self, operand: Type, fixity: UnaryFixity) -> Option<Type> {
         match fixity {
             UnaryFixity::Postfix => self.ret_ty_postfix(operand),
-            UnaryFixity::Prefix => self.ret_ty_prefix(operand)
+            UnaryFixity::Prefix => self.ret_ty_prefix(operand),
         }
     }
 
-    fn ret_ty_postfix(
-        self,
-        operand: Type,
-    ) -> Option<Type> {
+    fn ret_ty_postfix(self, operand: Type) -> Option<Type> {
         match self {
-            UnaryOp::Increment
-            | UnaryOp::Decrement
-                if operand == Type::Int =>
-            {
-                Some(Type::Int)
-            }
+            UnaryOp::Increment | UnaryOp::Decrement if operand == Type::Int => Some(Type::Int),
 
             _ => None,
         }
     }
-    
-    fn ret_ty_prefix(
-        self,
-        operand: Type,
-    ) -> Option<Type> {
+
+    fn ret_ty_prefix(self, operand: Type) -> Option<Type> {
         match self {
-                UnaryOp::Plus
-                    if operand == Type::Int => 
-                {
-                    Some(Type::Int)
-                }
+            UnaryOp::Plus if operand == Type::Int => Some(Type::Int),
 
-                UnaryOp::Minus
-                    if operand == Type::Int =>
-                {
-                    Some(Type::Int)
-                }
+            UnaryOp::Minus if operand == Type::Int => Some(Type::Int),
 
-                UnaryOp::Not
-                    if operand == Type::Bool =>
-                {
-                    Some(Type::Bool)
-                }
+            UnaryOp::Not if operand == Type::Bool => Some(Type::Bool),
 
-                _ => None
-            }
+            _ => None,
+        }
     }
 }

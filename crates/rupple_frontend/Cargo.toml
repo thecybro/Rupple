@@ -13,3 +13,4 @@ categories = ["compilers"]
 doctest = false
 
 [dependencies]
+rupple_diagnostics = { path = "../rupple_diagnostics", version = "0.1.0" }

@@ -1,4 +1,3 @@
-
 use crate::{Span, Spanned};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -9,6 +8,8 @@ pub enum LexError {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ParseError {
+    InvalidStatementOutsideFunction(String),
+    InvalidStatement(String),
     Eof(String),
     InvalidToken(String),
     Type(String),
@@ -33,4 +34,3 @@ pub(super) fn lex_diagnostic(node: LexError, span: Span) -> LexDiagnostic {
 pub(super) fn parse_diagnostic(node: ParseError, span: Span) -> ParseDiagnostic {
     ParseDiagnostic { node, span }
 }
-

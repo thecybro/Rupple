@@ -1,4 +1,3 @@
-
 use crate::language::Type;
 use crate::source::Span;
 
@@ -7,7 +6,7 @@ use crate::source::Span;
 #[non_exhaustive]
 pub enum TokenKind {
     /// foo
-    Identifier, 
+    Identifier,
 
     /// 1, 2 etc
     IntegerLiteral,
@@ -23,7 +22,7 @@ pub enum TokenKind {
 
     /// [`Keyword`]
     Keyword(Keyword),
-    
+
     Plus,
     Minus,
     Star,
@@ -34,34 +33,35 @@ pub enum TokenKind {
 
     PlusEquals,
     MinusEquals,
-    
+
     Arrow, // -> Used to indicate function return type
-            
-    Equals, // =
+
+    Equals,       // =
     EqualsEquals, // ==
 
     GreaterThan, // >
-    LessThan, // <
-    Not, // !
-    
+    LessThan,    // <
+    Not,         // !
+
     NotEquals, // !=
-    
+
     GreaterOrEquals, // >=
-    LessOrEquals, // <=
+    LessOrEquals,    // <=
 
     AndAnd,
     OrOr,
-    
+
     LParen, // (
     RParen, // )
 
     LBrace, // {
     RBrace, // }
 
-    Colon, // :
+    Colon,     // :
     SemiColon, // ;
-    Comma, // ,
-    Dot, // .
+    DoubleColon, // ::
+    Comma,     // ,
+    Dot,       // .
 
     Eof,
 }
@@ -69,7 +69,7 @@ pub enum TokenKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BooleanVal {
     True,
-    False
+    False,
 }
 
 /// The keywords to create statements
@@ -80,7 +80,7 @@ pub enum Keyword {
     Let,
 
     /// let mut x = 10
-    Mut, 
+    Mut,
     For,
 
     /// ```no_run
@@ -95,14 +95,14 @@ pub enum Keyword {
     ///     return a + b;
     /// }
     /// ```
-    Fn, 
+    Fn,
 
     /// ```no_run
     /// if true {
     ///     // body here
     /// }
     /// ```
-    If, 
+    If,
     Else,
 
     /// ```no_run
@@ -110,19 +110,33 @@ pub enum Keyword {
     ///     return a + b;
     /// }
     /// ```
-    Return, 
+    Return,
 
     /// This is the variant for the reserved data type lexeme
-    /// like int, String, bool, etc 
+    /// like int, String, bool, etc
     Type(Type),
+
+    /// This is used to declare a module.
+    /// ```no_run
+    ///  // this makes the items inside math callable from outside
+    /// // aka declares math module
+    /// mod math;
+    /// ```
+    Mod,
+
+    /// This is used to indicate that an item can be excessed from outside
+    /// ```no_run
+    /// pub my_module() {
+    ///     // this module can be called from outside
+    /// }
+    /// ```
+    Pub,
 }
-
-
 
 /// What a token in this language has
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Token<'a> {
     pub kind: TokenKind, // what our lexer gives
     pub lexeme: &'a str, // the actual text that we had lexed
-    pub span: Span // how long is it? it's starting and ending position
+    pub span: Span,      // how long is it? it's starting and ending position
 }
