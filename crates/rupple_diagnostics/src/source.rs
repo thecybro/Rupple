@@ -1,4 +1,3 @@
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct SourceId(pub usize);
 
@@ -15,7 +14,7 @@ pub struct Span {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Spanned<T> {
     pub node: T,
-    pub span: Span
+    pub span: Span,
 }
 
 /// Information about the line and column
@@ -43,10 +42,9 @@ pub struct SourceMap {
     files: Vec<SourceFile>,
 }
 
-
 impl SourceFile {
     /// Creates a new instance of the SourceFile struct
-    /// 
+    ///
     /// Since this handles the line counts and stores the filename too;
     /// You can later use this struct instance to get the line/column of
     /// the sourcefile text you had passed when creating the instance
@@ -64,7 +62,7 @@ impl SourceFile {
         Self {
             name: name.into(),
             text,
-            line_starts: line_starts.into_boxed_slice()
+            line_starts: line_starts.into_boxed_slice(),
         }
     }
 
@@ -75,22 +73,22 @@ impl SourceFile {
     pub fn text(&self) -> &str {
         &self.text
     }
-    
+
     /// This returns the `SourceLocation` struct instance which has information like
-    /// the line of the byte offset from the text you had passed to new() method of 
+    /// the line of the byte offset from the text you had passed to new() method of
     /// SourceFile earlier
-    /// 
+    ///
     /// Note that the '\n' also has its byte offset
     /// ## Example
     /// "
     /// line1\n
     /// line2
     /// "
-    /// 
+    ///
     /// Here, byte offset of '1' is 4 and '\n' is 5, so this would return
     /// (SourceFile { line: 1, column: 5 }) for '1'  
     /// And (SourceFile { line: 1, column: 6 }) for '\n'  
-    /// 
+    ///
     /// The reason it's 1 based is to make easier for humans to reason about the position
     pub fn location(&self, byte_offset: usize) -> Option<SourceLocation> {
         // If the offset is out of the length of the text we have; we can't return
@@ -123,12 +121,8 @@ impl SourceFile {
 }
 
 impl SourceMap {
-    /// Add a newfile to the source; here, a file is represented by its id 
-    pub fn add_file(
-        &mut self,
-        name: impl Into<String>,
-        text: impl Into<String>,
-    ) -> SourceId {
+    /// Add a newfile to the source; here, a file is represented by its id
+    pub fn add_file(&mut self, name: impl Into<String>, text: impl Into<String>) -> SourceId {
         let id = SourceId(self.files.len());
         self.files.push(SourceFile::new(name, text));
         id
@@ -145,4 +139,3 @@ impl SourceMap {
         self.file(span.source)?.location(span.start)
     }
 }
-

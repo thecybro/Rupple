@@ -1,18 +1,18 @@
 use rupple_diagnostics::*;
 
 #[test]
-fn correctly_creates_error_diagnostic() {   
-   let source_id = SourceMap::default().add_file("sample.rpl", "let x: int = true;");
-   
+fn correctly_creates_error_diagnostic() {
+    let source_id = SourceMap::default().add_file("sample.rpl", "let x: int = true;");
+
     let diag = Diagnostic::error("mismatched types")
         .with_code("E0308")
         .primary_label(
             Span {
                 source: source_id,
                 start: 13,
-                end: 17
+                end: 17,
             },
-            "expected `int`, found `bool`!"
+            "expected `int`, found `bool`!",
         );
 
     assert_eq!(
@@ -32,7 +32,6 @@ fn correctly_creates_error_diagnostic() {
             }],
             notes: vec![],
             helps: vec![]
-            
         }
     );
 
@@ -41,9 +40,9 @@ fn correctly_creates_error_diagnostic() {
             Span {
                 source: source_id,
                 start: 7,
-                end: 10
+                end: 10,
             },
-            "binding is declared as `int` here!"
+            "binding is declared as `int` here!",
         )
         .help("use a number instead of `true`!");
 
@@ -74,9 +73,7 @@ fn correctly_creates_error_diagnostic() {
                 }
             ],
             notes: vec![],
-            helps: vec![
-                "use a number instead of `true`!".to_string()
-            ]
+            helps: vec!["use a number instead of `true`!".to_string()]
         }
     );
 }

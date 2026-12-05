@@ -1,7 +1,9 @@
 // The current executable runs the root module's `main` function.
 
+pub mod math; // we import the math file we have defined
+
 fn main() -> int {
-    let mut result: int = add(2, 3);
+    let mut result: int = math::add(2, 3);
     result += 4;
 
     if result > 5 {
@@ -11,6 +13,3 @@ fn main() -> int {
     return result;
 }
 
-fn add(x: int, y: int) -> int {
-    return x + y;
-}

@@ -1,4 +1,3 @@
-
 use crate::source::Span;
 
 /// Severity of the diagnostic to be created
@@ -40,9 +39,9 @@ pub struct Diagnostic {
 
 /// Note that the methods taking `mut self` consume the diagnostic you might have
 /// had before and return the modified one
-/// 
-/// Here, each method (unless it returns other than Self) returns the whole modified 
-/// Diagnostic 
+///
+/// Here, each method (unless it returns other than Self) returns the whole modified
+/// Diagnostic
 impl Diagnostic {
     /// Creates a new error diagnostic
     pub fn error(message: impl Into<String>) -> Self {
@@ -63,29 +62,21 @@ impl Diagnostic {
     }
 
     /// Adds a label as primary to the diagnostic
-    pub fn primary_label(
-        mut self,
-        span: Span,
-        message: impl Into<String>,
-    ) -> Self {
+    pub fn primary_label(mut self, span: Span, message: impl Into<String>) -> Self {
         self.labels.push(Label {
             span,
             message: message.into(),
-            style: LabelStyle::Primary
+            style: LabelStyle::Primary,
         });
         self
     }
 
     /// Adds a label as secondary to the diagnostic
-    pub fn secondary_label(
-        mut self,
-        span: Span,
-        message: impl Into<String>,
-    ) -> Self {
+    pub fn secondary_label(mut self, span: Span, message: impl Into<String>) -> Self {
         self.labels.push(Label {
             span,
             message: message.into(),
-            style: LabelStyle::Secondary
+            style: LabelStyle::Secondary,
         });
         self
     }

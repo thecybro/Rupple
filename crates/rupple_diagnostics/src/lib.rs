@@ -1,8 +1,7 @@
-
-mod source;
-mod diagnostic;
 mod context;
+mod diagnostic;
+mod source;
 
-pub use source::{Span, Spanned, SourceFile, SourceId, SourceLocation, SourceMap};
-pub use diagnostic::{Severity, LabelStyle, Label, Diagnostic};
 pub use context::DiagCtx;
+pub use diagnostic::{Diagnostic, Label, LabelStyle, Severity};
+pub use source::{SourceFile, SourceId, SourceLocation, SourceMap, Span, Spanned};

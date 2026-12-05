@@ -1,5 +1,4 @@
-
-use crate::{SourceMap, SourceId, Severity, Diagnostic};
+use crate::{Diagnostic, Severity, SourceId, SourceMap};
 
 /// A clean API the clients can use to create, and find
 /// diagnostics
@@ -16,14 +15,10 @@ impl DiagCtx {
 
     /// Just a thin wrapper over the add_file() method implemented on [`SourceMap`]
     /// which holds the information about all the files present in the program
-    /// 
+    ///
     /// But this updates the instance of [`SourceMap`] inside DiagCtx
-    pub fn add_source(
-        &mut self,
-        name: impl Into<String>,
-        text: impl Into<String>, 
-    ) -> SourceId {
-        self.sources.add_file(name, text)    
+    pub fn add_source(&mut self, name: impl Into<String>, text: impl Into<String>) -> SourceId {
+        self.sources.add_file(name, text)
     }
 
     /// Returns the diagnostic sources you have added till now
